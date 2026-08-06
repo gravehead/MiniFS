@@ -1,0 +1,44 @@
+#pragma once
+
+#include "Layout.h"
+#include "Disk.h"
+#include "SuperBlock.h"
+#include "Bitmap.h"
+#include "InodeTable.h"
+#include "Directory.h"
+
+#include <cstring>
+
+class FileSystem
+{
+private:
+    Disk disk;
+
+    SuperBlock* superBlock = nullptr;
+    Bitmap* bitmap = nullptr;
+    InodeTable* inodeTable = nullptr;
+    Directory* directory = nullptr;
+
+public:
+    FileSystem();
+    ~FileSystem();
+
+    bool format();
+
+    bool create(const std::string& filename);
+    bool open(const std::string& filename);
+    bool createFile(const char* filename);
+    bool writeFile(const char* filename, const char* data);
+    bool readFile(const char* filename, char* buffer);
+    bool deleteFile(const char* filename);
+
+    InodeTable* getInodeTable()
+    {
+        return inodeTable;
+    }
+
+    Directory* getDirectory()
+    {
+        return directory;
+    }
+};
