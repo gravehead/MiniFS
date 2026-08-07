@@ -44,6 +44,8 @@ cmake ..
 
 cmake --build .
 
+//.\MiniFS.exe
+
 
 ## Example
 

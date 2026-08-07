@@ -19,6 +19,8 @@ private:
     InodeTable* inodeTable = nullptr;
     Directory* directory = nullptr;
 
+    int currentDirectory;
+
 public:
     FileSystem();
     ~FileSystem();
@@ -32,6 +34,10 @@ public:
     bool readFile(const char* filename, char* buffer);
     bool deleteFile(const char* filename);
 
+    bool ls();
+    bool mkdir(const char* dirname);
+    bool cd(const char* dirname);
+
     InodeTable* getInodeTable()
     {
         return inodeTable;
@@ -40,5 +46,10 @@ public:
     Directory* getDirectory()
     {
         return directory;
+    }
+
+    int getCurrentDirectory()
+    {
+        return currentDirectory;
     }
 };

@@ -19,4 +19,5 @@ public:
     int findEntry(int directoryBlock, const char* name);
     bool removeEntry(int directoryBlock, const char* name);
 
+    bool list(int directoryBlock);
 };

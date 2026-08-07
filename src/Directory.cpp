@@ -1,6 +1,7 @@
 #include "Directory.h"
 
 #include <cstring>
+#include <iostream>
 
 Directory::Directory(Disk* disk): disk(disk) {}
 
@@ -101,6 +102,23 @@ bool Directory::removeEntry(int directoryBlock, const char* name)
 
     if (!disk->writeBlock(directoryBlock, buffer))
         return false;
+
+    return true;
+}
+
+bool Directory::list(int directoryBlock)
+{
+    char buffer[Disk::BLOCK_SIZE]={0};
+    if (!disk->readBlock(directoryBlock, buffer))
+        return false;
+
+    DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);
+
+    for (int i = 0; i < DIRECTORYENTRY_NUM; i++)
+    {
+        if (entries[i].inodeID != -1)
+            std::cout << entries[i].name << "    " << entries[i].inodeID << std::endl;
+    }
 
     return true;
 }
