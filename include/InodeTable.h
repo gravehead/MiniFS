@@ -10,9 +10,7 @@ private:
     Disk * disk;
     Inode inodes[INODE_COUNT];
     static const int INODE_PER_BLOCK = Disk::BLOCK_SIZE / sizeof(Inode);
-    static const int blockCount =
-    (INODE_COUNT + INODE_PER_BLOCK - 1)
-    / INODE_PER_BLOCK;
+    static const int blockCount = INODE_BLOCK_COUNT;
 
 public:
     InodeTable(Disk* disk);

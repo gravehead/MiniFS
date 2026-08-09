@@ -37,6 +37,7 @@ public:
     bool ls();
     bool mkdir(const char* dirname);
     bool cd(const char* dirname);
+    bool pwd();
 
     InodeTable* getInodeTable()
     {

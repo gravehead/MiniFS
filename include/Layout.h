@@ -10,7 +10,8 @@ constexpr int BITMAP_BLOCK = 1;
 // inode区域
 constexpr int INODE_START_BLOCK = 2;
 
-constexpr int INODE_BLOCK_COUNT = 16;
+// 4096 inodes, 204 per block (4096 / 20 bytes per Inode), need ceil(4096/204) = 21 blocks
+constexpr int INODE_BLOCK_COUNT = 21;
 
 constexpr int INODE_COUNT = 4096;
 

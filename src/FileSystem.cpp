@@ -1,5 +1,8 @@
 #include "FileSystem.h"
 
+#include <iostream>
+#include <vector>
+
 FileSystem::FileSystem()
 {
     superBlock = new SuperBlock(&disk);
@@ -51,6 +54,7 @@ bool FileSystem::format()
     root.isDirectory = true;
     root.fileSize = 0;
     root.dataBlock = rootBlock;
+    root.parent = -1;
 
     if(!directory->formatDirectory(rootBlock))
         return false;
@@ -87,6 +91,7 @@ bool FileSystem::createFile(const char* filename)  //8.6
     inode.isDirectory = false;
     inode.fileSize = 0;
     inode.dataBlock = blockID;
+    inode.parent = currentDirectory;
 
     if(!inodeTable->save())
     {
@@ -231,6 +236,7 @@ bool FileSystem::mkdir(const char* dirname)
     inode.isDirectory = true;
     inode.fileSize = 0;
     inode.dataBlock = blockID;
+    inode.parent = currentDirectory;
 
     if (!directory->formatDirectory(blockID))
     {
@@ -261,11 +267,25 @@ bool FileSystem::mkdir(const char* dirname)
 
 bool FileSystem::cd(const char* dirname)
 {
+    // 当前目录
+    if(strcmp(dirname,".")==0)
+    {
+        return true;
+    }
+    // 返回父目录
+    if(strcmp(dirname,"..")==0)
+    {
+        if(currentDirectory == 0)
+            return true;
+
+        Inode& current = inodeTable->getInode(currentDirectory);
+        currentDirectory = current.parent;
+
+        return true;
+    }
+
     Inode& current = inodeTable->getInode(currentDirectory);
-
-    int currentBlock = current.dataBlock;
-    int inodeID = directory->findEntry(currentBlock, dirname);
-
+    int inodeID = directory->findEntry(current.dataBlock, dirname);
     if(inodeID == -1)
         return false;
 
@@ -273,8 +293,56 @@ bool FileSystem::cd(const char* dirname)
 
     if(!inode.isDirectory)
         return false;
-    
+
     currentDirectory = inodeID;
-    
+
+    return true;
+}
+
+bool FileSystem::pwd()
+{
+    if(currentDirectory == 0)
+    {
+        std::cout << "/" << std::endl;
+        return true;
+    }
+
+    std::vector<std::string> path;
+
+    int current = currentDirectory;
+
+    while(current != 0)
+    {
+        Inode& inode = inodeTable->getInode(current);
+        int parent = inode.parent;
+
+        Inode& parentInode = inodeTable->getInode(parent);
+
+        char buffer[Disk::BLOCK_SIZE]={0};
+        disk.readBlock(parentInode.dataBlock,buffer);
+
+        DirectoryEntry* entries =
+            reinterpret_cast<DirectoryEntry*>(buffer);
+
+        for(int i=0; i< Directory::DIRECTORYENTRY_NUM; i++)
+        {
+            if(entries[i].inodeID == current)
+            {
+                path.push_back(entries[i].name);
+                break;
+            }
+        }
+        current = parent;
+    }
+
+    std::cout<<"/";
+
+    for(auto it=path.rbegin(); it!=path.rend(); it++)
+    {
+        std::cout<<*it<<"/";
+    }
+
+    std::cout<<std::endl;
+
     return true;
 }

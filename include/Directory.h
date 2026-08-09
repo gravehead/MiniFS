@@ -8,10 +8,10 @@ class Directory
 {
 private:
     Disk* disk;
-    static const int DIRECTORYENTRY_NUM = Disk::BLOCK_SIZE / sizeof(DirectoryEntry);
-
+    
 public:
     Directory(Disk* disk);
+    static const int DIRECTORYENTRY_NUM = Disk::BLOCK_SIZE / sizeof(DirectoryEntry);
 
     bool formatDirectory(int blockID);
 

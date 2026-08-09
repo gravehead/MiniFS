@@ -7,15 +7,18 @@ Directory::Directory(Disk* disk): disk(disk) {}
 
 bool Directory::formatDirectory(int blockID)
 {
-    DirectoryEntry entries[DIRECTORYENTRY_NUM] {};
+    DirectoryEntry entries[DIRECTORYENTRY_NUM];
+    memset(entries,0,sizeof(entries));
+
+    for(int i=0;i<DIRECTORYENTRY_NUM;i++)
+    {
+        entries[i].inodeID=-1;
+    }
 
     char buffer[Disk::BLOCK_SIZE]={0};
-    memcpy(buffer, entries, sizeof(entries));
+    memcpy(buffer,entries,sizeof(entries));
 
-    if(!disk->writeBlock(blockID, buffer))
-        return false;
-
-    return true;
+    return disk->writeBlock(blockID,buffer);
 }
 
 int Directory::findEntry(int directoryBlock, const char* name)
@@ -109,15 +112,18 @@ bool Directory::removeEntry(int directoryBlock, const char* name)
 bool Directory::list(int directoryBlock)
 {
     char buffer[Disk::BLOCK_SIZE]={0};
-    if (!disk->readBlock(directoryBlock, buffer))
+    if(!disk->readBlock(directoryBlock,buffer))
         return false;
 
-    DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);
+    DirectoryEntry* entries =
+        reinterpret_cast<DirectoryEntry*>(buffer);
 
-    for (int i = 0; i < DIRECTORYENTRY_NUM; i++)
+    for(int i=0; i<DIRECTORYENTRY_NUM; i++)
     {
-        if (entries[i].inodeID != -1)
-            std::cout << entries[i].name << "    " << entries[i].inodeID << std::endl;
+        if(entries[i].inodeID != -1)
+        {
+            std::cout << entries[i].name << " " << entries[i].inodeID << std::endl;
+        }
     }
 
     return true;

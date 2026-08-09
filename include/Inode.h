@@ -9,4 +9,5 @@ struct Inode    //占16B
     bool isDirectory;  //是否是目录
     int fileSize;      //文件大小
     int dataBlock;     //数据所在block
+    int parent;        //父目录
 };
