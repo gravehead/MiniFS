@@ -1,7 +1,7 @@
 #include "FileSystem.h"
 
 #include <iostream>
-#include <vector>
+#include <sstream>
 
 FileSystem::FileSystem()
 {
@@ -67,33 +67,52 @@ bool FileSystem::format()
 
 bool FileSystem::createFile(const char* filename)  //8.6
 {
-    Inode& current = inodeTable->getInode(currentDirectory);
-
-    int currentBlock = current.dataBlock;
-    if (directory->findEntry(currentBlock, filename) != -1)
+    if (filename == nullptr)
         return false;
 
+    int parentDirectory;
+    std::string fileName;
+
+    if(!resolveParentPath(filename, parentDirectory, fileName))
+        return false;
+
+    // 获取父目录 inode
+    Inode& parent = inodeTable->getInode(parentDirectory);
+
+    if (!parent.isDirectory)
+        return false;
+
+    int currentBlock = parent.dataBlock;
+    // 检查同名文件/目录是否已经存在
+    if (directory->findEntry(currentBlock, fileName.c_str()) != -1)
+        return false;
+    // 分配 inode
     int inodeID = inodeTable->allocateInode();
-    if(inodeID == -1)
-        return false;
 
+    if (inodeID == -1)
+        return false;
+    // 分配数据块
     int blockID = bitmap->allocateBlock();
-    if(blockID == -1)
+
+    if (blockID == -1)
     {
         inodeTable->freeInode(inodeID);
         inodeTable->save();
         return false;
     }
 
+    // 初始化 inode
     Inode& inode = inodeTable->getInode(inodeID);
+
     inode.id = inodeID;
     inode.used = true;
     inode.isDirectory = false;
     inode.fileSize = 0;
     inode.dataBlock = blockID;
-    inode.parent = currentDirectory;
+    inode.parent = parentDirectory;
 
-    if(!inodeTable->save())
+    // 保存 inode
+    if (!inodeTable->save())
     {
         bitmap->freeBlock(blockID);
         inodeTable->freeInode(inodeID);
@@ -101,101 +120,103 @@ bool FileSystem::createFile(const char* filename)  //8.6
         return false;
     }
 
-    if (!directory->addEntry(currentBlock, filename, inodeID))
+    // 添加目录项
+    if (!directory->addEntry(currentBlock, fileName.c_str(), inodeID))
     {
         bitmap->freeBlock(blockID);
         inodeTable->freeInode(inodeID);
         inodeTable->save();
         return false;
     }
+
     return true;
 }
 
-bool FileSystem::writeFile(const char* filename, const char* data)
+bool FileSystem::writeFile(const char* filename,const char* data)
 {
-    Inode& current = inodeTable->getInode(currentDirectory);
+    int inodeID = getInodeByPath(filename);
 
-    int currentBlock = current.dataBlock;
-
-    int inodeID = directory->findEntry(currentBlock, filename);
-
-    if (inodeID == -1)
+    if(inodeID == -1)
         return false;
 
     Inode& inode = inodeTable->getInode(inodeID);
-    if (inode.isDirectory)
+
+    if(inode.isDirectory)
         return false;
 
     int length = strlen(data);
-    if (length > Disk::BLOCK_SIZE)
+
+    if(length > Disk::BLOCK_SIZE)
         return false;
 
     char buffer[Disk::BLOCK_SIZE]={0};
-    memcpy(buffer, data, length);
-    
-    if (!disk.writeBlock(inode.dataBlock, buffer))
+
+    memcpy(buffer,data,length);
+
+    if(!disk.writeBlock(inode.dataBlock,buffer))
         return false;
 
     inode.fileSize = length;
-    if (!inodeTable->save())
-        return false;
-    
-    return true;
+
+    return inodeTable->save();
 }
 
-bool FileSystem::readFile(const char* filename, char* buffer)
+bool FileSystem::readFile(const char* filename,char* buffer)
 {
-    Inode& current = inodeTable->getInode(currentDirectory);
+    int inodeID = getInodeByPath(filename);
 
-    int currentBlock = current.dataBlock;
-
-    int inodeID = directory->findEntry(currentBlock, filename);
-
-    if (inodeID == -1)
+    if(inodeID == -1)
         return false;
 
     Inode& inode = inodeTable->getInode(inodeID);
-    if (inode.isDirectory)
+
+    if(inode.isDirectory)
         return false;
 
-    if (!disk.readBlock(inode.dataBlock, buffer))
+    if(!disk.readBlock(inode.dataBlock,buffer))
         return false;
 
-    // 保证字符串结束
-    if (inode.fileSize < Disk::BLOCK_SIZE)
-        buffer[inode.fileSize] = '\0';
-
+    buffer[inode.fileSize]='\0';
 
     return true;
 }
 
 bool FileSystem::deleteFile(const char* filename)
 {
-    Inode& current = inodeTable->getInode(currentDirectory);
+    if(filename == nullptr)
+        return false;
 
-    int currentBlock = current.dataBlock;
+    int parentID;
+    std::string name;
 
-    int inodeID = directory->findEntry(currentBlock, filename);
+    if(!resolveParentPath(filename, parentID, name))
+    return false;
 
-    if (inodeID == -1)
+    Inode& parent = inodeTable->getInode(parentID);
+
+    if(!parent.isDirectory)
+        return false;
+
+    int inodeID = directory->findEntry( parent.dataBlock, name.c_str());
+
+    if(inodeID==-1)
         return false;
 
     Inode& inode = inodeTable->getInode(inodeID);
 
-    if (inode.isDirectory)
+    if(inode.isDirectory)
         return false;
 
-    if(!directory->removeEntry(currentBlock, filename))
+    if(!directory->removeEntry(parent.dataBlock, name.c_str()))
         return false;
 
     if(!inodeTable->freeInode(inodeID))
-        return false;
+    return false;
 
     if(!bitmap->freeBlock(inode.dataBlock))
         return false;
 
-    if(!inodeTable->save())
-        return false;
+    inodeTable->save();
 
     return true;
 }
@@ -209,11 +230,17 @@ bool FileSystem::ls()
 
 bool FileSystem::mkdir(const char* dirname)
 {
-    Inode& current = inodeTable->getInode(currentDirectory);
+    int parentID;
+    std::string name;
+
+    if(!resolveParentPath(dirname, parentID, name))
+        return false;
+    
+    Inode& current = inodeTable->getInode(parentID);
 
     int currentBlock = current.dataBlock;
 
-    if (directory->findEntry(currentBlock, dirname) != -1)
+    if (directory->findEntry(currentBlock,name.c_str()) != -1)
         return false;
 
     int inodeID = inodeTable->allocateInode();
@@ -236,7 +263,7 @@ bool FileSystem::mkdir(const char* dirname)
     inode.isDirectory = true;
     inode.fileSize = 0;
     inode.dataBlock = blockID;
-    inode.parent = currentDirectory;
+    inode.parent = parentID;
 
     if (!directory->formatDirectory(blockID))
     {
@@ -254,7 +281,7 @@ bool FileSystem::mkdir(const char* dirname)
         return false;
     }
 
-    if (!directory->addEntry(currentBlock, dirname, inodeID))
+    if (!directory->addEntry(currentBlock,name.c_str(),inodeID))
     {
         bitmap->freeBlock(blockID);
         inodeTable->freeInode(inodeID);
@@ -267,6 +294,19 @@ bool FileSystem::mkdir(const char* dirname)
 
 bool FileSystem::cd(const char* dirname)
 {
+    if(dirname[0]=='/')
+    {
+        int inodeID = resolvePath(dirname);
+        if(inodeID == -1)
+        return false;
+
+        Inode& inode = inodeTable->getInode(inodeID);
+        if(!inode.isDirectory)
+            return false;
+
+        currentDirectory = inodeID;
+        return true;
+    }
     // 当前目录
     if(strcmp(dirname,".")==0)
     {
@@ -343,6 +383,189 @@ bool FileSystem::pwd()
     }
 
     std::cout<<std::endl;
+
+    return true;
+}
+
+int FileSystem::resolvePath(const char* path)
+{
+    if(path == nullptr)
+        return -1;
+
+    std::string str(path);
+
+    // 根目录
+    if(str == "/")
+        return 0;
+
+    std::vector<std::string> names;
+    std::stringstream ss(str);
+    std::string temp;
+
+    while(std::getline(ss,temp,'/'))
+    {
+        if(temp.empty())
+            continue;
+        names.push_back(temp);
+    }
+
+    int current = 0;
+
+    for(auto& name : names)
+    {
+        Inode& inode = inodeTable->getInode(current);
+
+        if(!inode.isDirectory)
+            return -1;
+
+        int next = directory->findEntry(inode.dataBlock, name.c_str());
+
+        if(next == -1)
+            return -1;
+
+        current = next;
+    }
+
+    return current;
+}
+
+int FileSystem::getInodeByPath(const char* path)
+{
+    if(path[0]=='/')
+        return resolvePath(path);
+
+    Inode& current = inodeTable->getInode(currentDirectory);
+
+    return directory->findEntry(current.dataBlock, path);
+}
+
+bool FileSystem::splitPath(const char* path, std::string& parent, std::string& name)
+{
+    std::string str(path);
+    size_t pos=str.find_last_of('/');
+
+    if(pos==std::string::npos)
+    {
+        parent="";
+        name=str;
+    }
+    else
+    {
+        parent=str.substr(0,pos);
+
+        if(parent.empty())
+            parent="/";
+
+        name=str.substr(pos+1);
+    }
+
+    return !name.empty();
+}
+
+bool FileSystem::resolveParentPath(const char* path, int& parentID, std::string& name)
+{
+    if(path == nullptr)
+        return false;
+
+    std::string str(path);
+
+    if(str.empty())
+        return false;
+
+    // 绝对路径
+    if(str[0] == '/')
+    {
+        size_t pos = str.find_last_of('/');
+
+        if(pos == str.size()-1)
+            return false;
+
+
+        name = str.substr(pos + 1);
+
+        if(pos == 0)
+        {
+            parentID = 0;
+        }
+        else
+        {
+            std::string parentPath =
+                str.substr(0,pos);
+
+
+            parentID =
+                resolvePath(parentPath.c_str());
+
+
+            if(parentID == -1)
+                return false;
+        }
+    }
+    // 相对路径
+    else
+    {
+        parentID = currentDirectory;
+        name = str;
+    }
+
+    return true;
+}
+
+bool FileSystem::rmdir(const char* dirname)
+{
+    if(dirname == nullptr)
+        return false;
+        
+    int parentID;
+    std::string name;
+
+    if(!resolveParentPath(dirname, parentID, name))
+        return false;
+
+    Inode& parent = inodeTable->getInode(parentID);
+
+    if(!parent.isDirectory)
+        return false;
+
+    int inodeID = directory->findEntry(parent.dataBlock, name.c_str());
+
+    if(inodeID == -1)
+        return false;
+
+    Inode& inode = inodeTable->getInode(inodeID);
+
+    if(!inode.isDirectory)
+        return false;
+
+    if(inodeID == 0)
+        return false;
+
+    char buffer[Disk::BLOCK_SIZE]={0};
+
+
+    if(!disk.readBlock(inode.dataBlock, buffer))
+        return false;
+
+    DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);
+
+    for(int i=0;i<Directory::DIRECTORYENTRY_NUM;i++)
+    {
+        if(entries[i].inodeID != -1)
+            return false;
+    }
+
+    if(!directory->removeEntry(
+        parent.dataBlock,
+        name.c_str()))
+        return false;
+
+    if(!bitmap->freeBlock(inode.dataBlock))
+        return false;
+
+    if(!inodeTable->freeInode(inodeID))
+        return false;
+
+    inodeTable->save();
 
     return true;
 }

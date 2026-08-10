@@ -8,6 +8,8 @@
 #include "Directory.h"
 
 #include <cstring>
+#include <string>
+#include <vector>
 
 class FileSystem
 {
@@ -33,11 +35,17 @@ public:
     bool writeFile(const char* filename, const char* data);
     bool readFile(const char* filename, char* buffer);
     bool deleteFile(const char* filename);
+    bool rmdir(const char* dirname);
 
     bool ls();
     bool mkdir(const char* dirname);
     bool cd(const char* dirname);
     bool pwd();
+    
+    int resolvePath(const char* path);
+    int getInodeByPath(const char* path);
+    bool splitPath(const char* path, std::string& parent, std::string& name);
+    bool resolveParentPath(const char* path, int& parentID, std::string& name);
 
     InodeTable* getInodeTable()
     {
