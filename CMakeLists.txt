@@ -15,4 +15,5 @@ add_executable(MiniFS
     src/DirectoryEntry.cpp
     src/FileSystem.cpp
     src/Directory.cpp
+    src/Shell.cpp
 )

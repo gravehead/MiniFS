@@ -21,3 +21,5 @@ constexpr int DATA_START_BLOCK =
 constexpr int INVALID_BLOCK = -1;
 
 constexpr int NAME_LENGTH = 32;
+
+constexpr int BLOCK_SIZE = 4096;

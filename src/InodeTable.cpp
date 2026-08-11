@@ -21,27 +21,34 @@ bool InodeTable::save()
     for (int i = 0; i < blockCount; i++)
     {
         int start = i * INODE_PER_BLOCK;
-        char buffer[Disk::BLOCK_SIZE]={0};
-        memcpy( buffer, &inodes[start], sizeof(Inode)*INODE_PER_BLOCK);
+        int count = INODE_PER_BLOCK;
+        if (start + count > INODE_COUNT)
+            count = INODE_COUNT - start;
 
-        if(!disk->writeBlock(i + INODE_START_BLOCK, buffer))
-        return false;
+        char buffer[Disk::BLOCK_SIZE] = {0};
+        memcpy(buffer, &inodes[start], sizeof(Inode) * count);
+
+        if (!disk->writeBlock(i + INODE_START_BLOCK, buffer))
+            return false;
     }
     return true;
 }
 
 bool InodeTable::load()
 {
-    for(int i=0;i<blockCount;i++)
+    for (int i = 0; i < blockCount; i++)
     {
-        int start=i*INODE_PER_BLOCK;
+        int start = i * INODE_PER_BLOCK;
+        int count = INODE_PER_BLOCK;
+        if (start + count > INODE_COUNT)
+            count = INODE_COUNT - start;
 
-        char buffer[Disk::BLOCK_SIZE]={0};
+        char buffer[Disk::BLOCK_SIZE] = {0};
 
-        if(!disk->readBlock(i+INODE_START_BLOCK, buffer))
+        if (!disk->readBlock(i + INODE_START_BLOCK, buffer))
             return false;
 
-        memcpy(&inodes[start], buffer, sizeof(Inode)*INODE_PER_BLOCK);
+        memcpy(&inodes[start], buffer, sizeof(Inode) * count);
     }
 
     return true;

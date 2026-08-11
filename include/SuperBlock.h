@@ -28,4 +28,6 @@ public:
     bool format();  //格式化
     bool save();    //保存到磁盘
     bool load();    //从磁盘读取
+
+    int getTotalBlocks() const { return data.totalBlocks; }
 };

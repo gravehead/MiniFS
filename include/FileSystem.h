@@ -23,11 +23,15 @@ private:
 
     int currentDirectory;
 
+    void treeRecursive(int inodeID, int depth);
+
 public:
     FileSystem();
     ~FileSystem();
 
     bool format();
+
+    bool mount();
 
     bool create(const std::string& filename);
     bool open(const std::string& filename);
@@ -41,6 +45,10 @@ public:
     bool mkdir(const char* dirname);
     bool cd(const char* dirname);
     bool pwd();
+    bool tree();
+    bool stat(const char* path);
+    
+    std::string getCurrentPath();
     
     int resolvePath(const char* path);
     int getInodeByPath(const char* path);
@@ -60,5 +68,10 @@ public:
     int getCurrentDirectory()
     {
         return currentDirectory;
+    }
+
+    Disk* getDisk()
+    {
+        return &disk;
     }
 };

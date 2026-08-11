@@ -2,7 +2,7 @@
 
 #include "Layout.h"
 
-struct Inode    //占16B
+struct Inode    
 {
     int id;            //inode编号
     bool used;         //是否使用
