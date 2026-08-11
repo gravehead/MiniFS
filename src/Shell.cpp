@@ -165,6 +165,31 @@ void Shell::execute(const std::string& command)
         else
             std::cout << "rmdir failed" << std::endl;
     }
+    else if (cmd == "unlink")
+    {
+        std::string name;
+        ss >> name;
+
+        if (name.empty())
+        {
+            std::cout << "missing filename" << std::endl;
+            return;
+        }
+
+        // 只删目录项，不释放 inode（人为制造孤儿）
+        int curID = fs->getCurrentDirectory();
+        Inode& cur = fs->getInodeTable()->getInode(curID);
+        int inodeID = fs->getDirectory()->findEntry(cur.dataBlock, name.c_str());
+
+        if (inodeID == -1)
+        {
+            std::cout << "unlink failed: not found" << std::endl;
+            return;
+        }
+
+        fs->getDirectory()->removeEntry(cur.dataBlock, name.c_str());
+        std::cout << "unlink success (inode " << inodeID << " is now orphan)" << std::endl;
+    }
     else if(cmd == "tree")
     {
         fs->tree();
@@ -184,24 +209,59 @@ void Shell::execute(const std::string& command)
             std::cout<<"stat failed"<<std::endl;
     }
     else if(cmd=="help")
-{
-    std::cout
-    << "MiniFS commands:" << std::endl
-    << "  ls                 list directory" << std::endl
-    << "  tree               show directory tree" << std::endl
-    << "  pwd                show current path" << std::endl
-    << "  cd <path>          change directory" << std::endl
-    << "  mkdir <name>       create directory" << std::endl
-    << "  rmdir <name>       remove empty directory" << std::endl
-    << "  touch <file>       create file" << std::endl
-    << "  write <file> <data> write file" << std::endl
-    << "  cat <file>         read file" << std::endl
-    << "  rm <file>          delete file" << std::endl
-    << "  stat <path>        show inode information" << std::endl
-    << "  help               show this message" << std::endl
-    << "  exit               quit MiniFS"
-    << std::endl;
-}
+    {
+        std::cout
+        << "MiniFS commands:" << std::endl
+        << "  ls                 list directory" << std::endl
+        << "  tree               show directory tree" << std::endl
+        << "  pwd                show current path" << std::endl
+        << "  cd <path>          change directory" << std::endl
+        << "  mkdir <name>       create directory" << std::endl
+        << "  rmdir <name>       remove empty directory" << std::endl
+        << "  touch <file>       create file" << std::endl
+        << "  write <file> <data> write file" << std::endl
+        << "  cat <file>         read file" << std::endl
+        << "  rm <file>          delete file" << std::endl
+        << "  stat <path>        show inode information" << std::endl
+        << "  fsck               check filesystem consistency" << std::endl
+        << "  help               show this message" << std::endl
+        << "  exit               quit MiniFS"
+        << std::endl;
+    }
+    else if(cmd=="chmod")
+    {
+        int mode;
+        std::string name;
+
+        ss>>mode>>name;
+
+        if(name.empty())
+        {
+            std::cout<<"missing filename"<<std::endl;
+            return;
+        }
+
+        if(fs->chmod(name.c_str(),mode))
+            std::cout<<"chmod success"<<std::endl;
+        else
+            std::cout<<"chmod failed"<<std::endl;
+    }
+    else if(cmd=="fsck")
+    {
+        std::string arg;
+        ss >> arg;
+
+        Fsck checker(fs->getDisk(), fs->getBitmap(), fs->getInodeTable(), fs->getDirectory());
+
+        if (arg == "-repair" || arg == "repair")
+        {
+            checker.repair();
+        }
+        else
+        {
+            checker.check();
+        }
+    }
     else
     {
         std::cout << "unknown command" << std::endl;

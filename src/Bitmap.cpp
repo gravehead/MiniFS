@@ -64,3 +64,22 @@ bool Bitmap::freeBlock(int blockID)
     }
     return true;
 }
+
+bool Bitmap::isUsed(int blockID)
+{
+    if(blockID < 0 || blockID >= Disk::BLOCK_COUNT)
+        return false;
+
+    int byteIndex = blockID / 8;
+    int bitIndex = blockID % 8;
+
+    return (bitmap[byteIndex] & (1 << bitIndex)) != 0;
+}
+
+bool Bitmap::rebuild(const char* newBitmap)
+{
+    if(newBitmap == nullptr)
+        return false;
+    memcpy(bitmap, newBitmap, Disk::BLOCK_SIZE);
+    return save();
+}

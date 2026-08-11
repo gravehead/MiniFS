@@ -15,5 +15,22 @@
 
 int main()
 {
-    
+    FileSystem fs;
+
+    if (!fs.open("disk.img"))
+    {
+        fs.create("disk.img");
+        fs.open("disk.img");
+    }
+
+    if (!fs.mount())
+    {
+        fs.format();
+        std::cout << "Format Success" << std::endl << std::endl;
+    }
+
+    Shell shell(&fs);
+    shell.run();
+
+    return 0;
 }

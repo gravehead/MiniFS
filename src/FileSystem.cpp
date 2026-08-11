@@ -56,6 +56,7 @@ bool FileSystem::format()
     root.fileSize = 0;
     root.dataBlock = rootBlock;
     root.parent = -1;
+    root.permission = 755;
 
     if(!directory->formatDirectory(rootBlock))
         return false;
@@ -130,6 +131,7 @@ bool FileSystem::createFile(const char* filename)  //8.6
     inode.fileSize = 0;
     inode.dataBlock = indexBlock;
     inode.parent = parentDirectory;
+    inode.permission = 644;
 
     FileIndex index;
 
@@ -402,6 +404,7 @@ bool FileSystem::mkdir(const char* dirname)
     inode.fileSize = 0;
     inode.dataBlock = blockID;
     inode.parent = parentID;
+    inode.permission = 755;
 
     if (!directory->formatDirectory(blockID))
     {
@@ -761,33 +764,52 @@ bool FileSystem::stat(const char* path)
 
     Inode& inode = inodeTable->getInode(inodeID);
 
-    std::cout << "inode: " << inode.id << std::endl;
-    std::cout<<"type: ";
+    std::cout << "inode:" << inode.id << std::endl;
+    std::cout << "type:";
 
-    if(inode.isDirectory)
-        std::cout<<"directory";
+    if (inode.isDirectory)
+        std::cout << "directory";
     else
-        std::cout<<"file";
+        std::cout << "file";
 
     std::cout << std::endl;
 
-    std::cout << "size: " <<inode.fileSize << std::endl;
-    std::cout << "index block: " <<inode.dataBlock <<std::endl;
+    std::cout << "size:" << inode.fileSize << std::endl;
+    std::cout << "permission:" << inode.permission << std::endl;
 
-    if(!inode.isDirectory)
+    if (!inode.isDirectory && inode.fileSize > 0)
     {
-        char buffer[Disk::BLOCK_SIZE]={0};
-        if(disk.readBlock(inode.dataBlock,buffer))
+        std::cout << "index block:" << inode.dataBlock << std::endl;
+
+        char buffer[Disk::BLOCK_SIZE] = {0};
+        if (disk.readBlock(inode.dataBlock, buffer))
         {
             FileIndex* index = reinterpret_cast<FileIndex*>(buffer);
-            std::cout<<"data blocks:"<<std::endl;
-            for(int i=0;i<BLOCK_SIZE/sizeof(int);i++)
+            std::cout << "data blocks:" << std::endl;
+            for (int i = 0; i < BLOCK_SIZE / sizeof(int); i++)
             {
-                if(index->blocks[i]!=INVALID_BLOCK)
+                if (index->blocks[i] != INVALID_BLOCK)
                     std::cout << "  " << index->blocks[i] << std::endl;
             }
         }
     }
 
     return true;
+}
+
+bool FileSystem::chmod(const char* filename,int permission)
+{
+    int inodeID=getInodeByPath(filename);
+
+    if(inodeID==-1)
+        return false;
+        
+    Inode& inode=inodeTable->getInode(inodeID);
+
+    if(permission < 0 || permission > 777)
+        return false;
+
+    inode.permission=permission;
+
+    return inodeTable->save();
 }

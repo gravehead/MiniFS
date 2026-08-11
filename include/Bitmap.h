@@ -18,4 +18,7 @@ public:
 
     int allocateBlock();
     bool freeBlock(int blockID);
+
+    bool isUsed(int blockID);
+    bool rebuild(const char* newBitmap);
 };

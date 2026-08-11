@@ -55,9 +55,16 @@ public:
     bool splitPath(const char* path, std::string& parent, std::string& name);
     bool resolveParentPath(const char* path, int& parentID, std::string& name);
 
+    bool chmod(const char* filename,int permission);
+
     InodeTable* getInodeTable()
     {
         return inodeTable;
+    }
+
+    Bitmap* getBitmap()
+    {
+        return bitmap;
     }
 
     Directory* getDirectory()

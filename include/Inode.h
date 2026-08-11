@@ -10,4 +10,5 @@ struct Inode
     int fileSize;      //文件大小
     int dataBlock;     //数据所在block
     int parent;        //父目录
+    int permission;      // 权限
 };

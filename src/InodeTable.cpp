@@ -12,6 +12,7 @@ bool InodeTable::format()
         inodes[i].fileSize = 0;
         inodes[i].dataBlock = INVALID_BLOCK;
         inodes[i].parent = -1;
+        inodes[i].permission = 0;
     }
     return save();
 }

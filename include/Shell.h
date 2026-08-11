@@ -3,6 +3,7 @@
 #include <string>
 
 #include "FileSystem.h"
+#include "Fsck.h"
 
 
 class Shell
