@@ -6,20 +6,24 @@
 
 FileSystem::FileSystem()
 {
+    cache = new BufferCache(&disk);
+
     superBlock = new SuperBlock(&disk);
-    bitmap = new Bitmap(&disk);
-    inodeTable = new InodeTable(&disk);
-    directory = new Directory(&disk);
+    bitmap = new Bitmap(&disk, cache);
+    inodeTable = new InodeTable(&disk, cache);
+    directory = new Directory(&disk, cache);
 
     currentDirectory = 0;
 }
 
 FileSystem::~FileSystem()
 {
+    cache->flush();
     delete superBlock;
     delete bitmap;
     delete inodeTable;
     delete directory;
+    delete cache;
 }
 
 bool FileSystem::create(const std::string& filename)
@@ -726,9 +730,9 @@ void FileSystem::treeRecursive(int inodeID,int depth)
     if(!inode.isDirectory)
         return;
 
-    char buffer[Disk::BLOCK_SIZE]={0};
+    char* buffer = cache->readBlock(inode.dataBlock);
 
-    if(!disk.readBlock(inode.dataBlock,buffer))
+    if (buffer == nullptr)
         return;
 
     DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);

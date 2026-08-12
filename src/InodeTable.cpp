@@ -1,6 +1,10 @@
 #include "InodeTable.h"
 
-InodeTable::InodeTable(Disk* disk) : disk(disk) {}
+InodeTable::InodeTable(Disk* disk, BufferCache* cache)
+{
+    this->disk = disk;
+    this->cache = cache;
+}
 
 bool InodeTable::format()
 {
@@ -29,7 +33,7 @@ bool InodeTable::save()
         char buffer[Disk::BLOCK_SIZE] = {0};
         memcpy(buffer, &inodes[start], sizeof(Inode) * count);
 
-        if (!disk->writeBlock(i + INODE_START_BLOCK, buffer))
+        if (!cache->writeBlock(i + INODE_START_BLOCK, buffer))
             return false;
     }
     return true;
@@ -44,9 +48,9 @@ bool InodeTable::load()
         if (start + count > INODE_COUNT)
             count = INODE_COUNT - start;
 
-        char buffer[Disk::BLOCK_SIZE] = {0};
+        char* buffer = cache->readBlock(INODE_START_BLOCK + i);
 
-        if (!disk->readBlock(i + INODE_START_BLOCK, buffer))
+        if (buffer == nullptr)
             return false;
 
         memcpy(&inodes[start], buffer, sizeof(Inode) * count);

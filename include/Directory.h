@@ -2,15 +2,17 @@
 
 #include "Layout.h"
 #include "Disk.h"
+#include "BufferCache.h"
 #include "DirectoryEntry.h"
 
 class Directory
 {
 private:
     Disk* disk;
-    
+    BufferCache* cache;
+
 public:
-    Directory(Disk* disk);
+    Directory(Disk* disk, BufferCache* cache);
     static const int DIRECTORYENTRY_NUM = Disk::BLOCK_SIZE / sizeof(DirectoryEntry);
 
     bool formatDirectory(int blockID);

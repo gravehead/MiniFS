@@ -165,6 +165,20 @@ void Shell::execute(const std::string& command)
         else
             std::cout << "rmdir failed" << std::endl;
     }
+    else if (cmd == "cache")
+    {
+        BufferCache* bc = fs->getBufferCache();
+        int hits = bc->getHitCount();
+        int misses = bc->getMissCount();
+        int total = hits + misses;
+        int rate = (total > 0) ? (hits * 100 / total) : 0;
+
+        std::cout << "Buffer Cache:" << std::endl;
+        std::cout << "  hits:  " << hits << std::endl;
+        std::cout << "  misses:" << misses << std::endl;
+        std::cout << "  total: " << total << std::endl;
+        std::cout << "  hit rate: " << rate << "%" << std::endl;
+    }
     else if (cmd == "unlink")
     {
         std::string name;

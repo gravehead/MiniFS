@@ -3,29 +3,33 @@
 #include <cstring>
 #include <iostream>
 
-Directory::Directory(Disk* disk): disk(disk) {}
+Directory::Directory(Disk* disk, BufferCache* cache)
+{
+    this->disk = disk;
+    this->cache = cache;
+}
 
 bool Directory::formatDirectory(int blockID)
 {
     DirectoryEntry entries[DIRECTORYENTRY_NUM];
-    memset(entries,0,sizeof(entries));
+    memset(entries, 0, sizeof(entries));
 
-    for(int i=0;i<DIRECTORYENTRY_NUM;i++)
+    for (int i = 0; i < DIRECTORYENTRY_NUM; i++)
     {
-        entries[i].inodeID=-1;
+        entries[i].inodeID = -1;
     }
 
-    char buffer[Disk::BLOCK_SIZE]={0};
-    memcpy(buffer,entries,sizeof(entries));
+    char buffer[Disk::BLOCK_SIZE] = {0};
+    memcpy(buffer, entries, sizeof(entries));
 
-    return disk->writeBlock(blockID,buffer);
+    return cache->writeBlock(blockID, buffer);
 }
 
 int Directory::findEntry(int directoryBlock, const char* name)
 {
-    char buffer[Disk::BLOCK_SIZE]={0};
+    char* buffer = cache->readBlock(directoryBlock);
 
-    if (!disk->readBlock(directoryBlock, buffer))
+    if (buffer == nullptr)
         return -1;
 
     DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);
@@ -35,7 +39,7 @@ int Directory::findEntry(int directoryBlock, const char* name)
         if (entries[i].inodeID == -1)
             continue;
 
-        if (strcmp(entries[i].name,name)==0)
+        if (strcmp(entries[i].name, name) == 0)
             return entries[i].inodeID;
     }
 
@@ -44,12 +48,13 @@ int Directory::findEntry(int directoryBlock, const char* name)
 
 bool Directory::addEntry(int directoryBlock, const char* name, int inodeID)
 {
-    if(findEntry(directoryBlock,name) != -1)
+    if (findEntry(directoryBlock, name) != -1)
         return false;
 
-    char buffer[Disk::BLOCK_SIZE]={0};
-    if (!disk->readBlock(directoryBlock, buffer))
+    char* buffer = cache->readBlock(directoryBlock);
+    if (buffer == nullptr)
         return false;
+
     DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);
 
     bool added = false;
@@ -68,7 +73,7 @@ bool Directory::addEntry(int directoryBlock, const char* name, int inodeID)
     if (!added)
         return false;
 
-    if (!disk->writeBlock(directoryBlock, buffer))
+    if (!cache->writeBlock(directoryBlock, buffer))
         return false;
 
     return true;
@@ -76,12 +81,13 @@ bool Directory::addEntry(int directoryBlock, const char* name, int inodeID)
 
 bool Directory::removeEntry(int directoryBlock, const char* name)
 {
-    if(findEntry(directoryBlock,name) == -1)
+    if (findEntry(directoryBlock, name) == -1)
         return false;
 
-    char buffer[Disk::BLOCK_SIZE]={0};
-    if (!disk->readBlock(directoryBlock, buffer))
+    char* buffer = cache->readBlock(directoryBlock);
+    if (buffer == nullptr)
         return false;
+
     DirectoryEntry* entries = reinterpret_cast<DirectoryEntry*>(buffer);
 
     bool removed = false;
@@ -91,7 +97,7 @@ bool Directory::removeEntry(int directoryBlock, const char* name)
         if (entries[i].inodeID == -1)
             continue;
 
-        if (strcmp(entries[i].name,name)==0)
+        if (strcmp(entries[i].name, name) == 0)
         {
             memset(entries[i].name, 0, NAME_LENGTH);
             entries[i].inodeID = -1;
@@ -103,7 +109,7 @@ bool Directory::removeEntry(int directoryBlock, const char* name)
     if (!removed)
         return false;
 
-    if (!disk->writeBlock(directoryBlock, buffer))
+    if (!cache->writeBlock(directoryBlock, buffer))
         return false;
 
     return true;
@@ -111,16 +117,16 @@ bool Directory::removeEntry(int directoryBlock, const char* name)
 
 bool Directory::list(int directoryBlock)
 {
-    char buffer[Disk::BLOCK_SIZE]={0};
-    if(!disk->readBlock(directoryBlock,buffer))
+    char* buffer = cache->readBlock(directoryBlock);
+    if (buffer == nullptr)
         return false;
 
     DirectoryEntry* entries =
         reinterpret_cast<DirectoryEntry*>(buffer);
 
-    for(int i=0; i<DIRECTORYENTRY_NUM; i++)
+    for (int i = 0; i < DIRECTORYENTRY_NUM; i++)
     {
-        if(entries[i].inodeID != -1)
+        if (entries[i].inodeID != -1)
         {
             std::cout << entries[i].name << " " << entries[i].inodeID << std::endl;
         }

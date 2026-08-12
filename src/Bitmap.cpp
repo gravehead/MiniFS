@@ -1,7 +1,11 @@
 #include "Bitmap.h"
 #include <cstring>
 
-Bitmap::Bitmap(Disk *disk) : disk(disk) {}
+Bitmap::Bitmap(Disk* disk, BufferCache* cache)
+{
+    this->disk = disk;
+    this->cache = cache;
+}
 
 bool Bitmap::format()
 {
@@ -17,12 +21,16 @@ bool Bitmap::format()
 
 bool Bitmap::save()
 {
-    return disk->writeBlock(BITMAP_BLOCK, bitmap);
+    return cache->writeBlock(BITMAP_BLOCK, bitmap);
 }
 
 bool Bitmap::load()
 {
-    return disk->readBlock(BITMAP_BLOCK, bitmap);
+    char* buffer = cache->readBlock(BITMAP_BLOCK);
+    if (buffer == nullptr)
+        return false;
+    memcpy(bitmap, buffer, Disk::BLOCK_SIZE);
+    return true;
 }
 
 int Bitmap::allocateBlock()

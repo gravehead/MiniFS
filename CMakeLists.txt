@@ -17,4 +17,5 @@ add_executable(MiniFS
     src/Directory.cpp
     src/Shell.cpp
     src/Fsck.cpp
+    src/BufferCache.cpp
 )

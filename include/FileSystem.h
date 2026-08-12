@@ -6,6 +6,7 @@
 #include "Bitmap.h"
 #include "InodeTable.h"
 #include "Directory.h"
+#include "BufferCache.h"
 
 #include <cstring>
 #include <string>
@@ -16,6 +17,7 @@ class FileSystem
 private:
     Disk disk;
 
+    BufferCache* cache = nullptr;
     SuperBlock* superBlock = nullptr;
     Bitmap* bitmap = nullptr;
     InodeTable* inodeTable = nullptr;
@@ -70,6 +72,11 @@ public:
     Directory* getDirectory()
     {
         return directory;
+    }
+
+    BufferCache* getBufferCache()
+    {
+        return cache;
     }
 
     int getCurrentDirectory()

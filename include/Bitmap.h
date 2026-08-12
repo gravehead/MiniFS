@@ -1,16 +1,18 @@
 #pragma once
 
 #include "Disk.h"
+#include "BufferCache.h"
 #include "Layout.h"
 
 class Bitmap
 {
 private:
-    Disk *disk;
+    Disk* disk;
+    BufferCache* cache;
     char bitmap[Disk::BLOCK_SIZE];  // 一个磁盘块大小的位示图缓存
 
 public:
-    Bitmap(Disk *disk);
+    Bitmap(Disk* disk, BufferCache* cache);
 
     bool format();
     bool save();
